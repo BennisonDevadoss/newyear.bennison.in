@@ -1,0 +1,240 @@
+@font-face {
+  font-family: Jost;
+  font-weight: 300 500;
+  src: url(jost.woff2) format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --ink: #f7ead2; /* train.js turns this dark once the sky is light */
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html {
+  background: #12303a;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+body {
+  color: var(--ink);
+  font: 400 1.125rem/1.5 Jost, "Century Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The scroll distance: the whole journey. */
+#track {
+  height: 900vh;
+}
+
+main {
+  position: fixed;
+  z-index: 1;
+  top: 13vh;
+  left: 8vw;
+  right: 8vw;
+  pointer-events: none;
+}
+section {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 24ch;
+  font-size: clamp(1.625rem, 2.7vw, 2.5rem);
+  font-weight: 300;
+  line-height: 1.25;
+  text-wrap: balance;
+  opacity: 0;
+}
+h1,
+.title {
+  max-width: 11ch;
+  font-size: clamp(2.75rem, 6vw, 5.5rem);
+  font-weight: 300;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+.small,
+.credit {
+  margin-top: 1.5rem;
+  font-size: 1.1875rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.month {
+  margin-bottom: 0.9rem;
+  font-size: 1.1875rem;
+  font-weight: 400;
+}
+.row {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+input {
+  width: min(15rem, 52vw);
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.1875rem;
+  outline-offset: 6px;
+}
+input::placeholder {
+  color: inherit;
+  opacity: 0.7;
+}
+.note {
+  margin-top: 0.75rem;
+  font-size: 1rem;
+  font-weight: 400;
+}
+/* What was left behind sinks towards the train and fades. */
+.going {
+  position: absolute;
+  top: 9rem;
+  left: 0;
+  white-space: nowrap;
+  font-size: 1.1875rem;
+  font-weight: 400;
+  animation: going 3.2s ease-in both;
+}
+@keyframes going {
+  to {
+    transform: translateY(24vh);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .going {
+    display: none;
+  }
+}
+section.on form,
+section.on .open-note,
+section.on a {
+  pointer-events: auto;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+#controls {
+  position: fixed;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+#controls button,
+.row button {
+  padding: 0.7rem 1.15rem;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(8 24 30 / 0.72);
+  color: #f7ead2;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.4s;
+}
+#controls button:hover,
+.row button:hover {
+  background: rgb(8 24 30 / 0.92);
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* A letter from Bennison, opened from the last scene. */
+.open-note,
+.close {
+  padding: 0.35rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+.open-note + *,
+.credit + .credit {
+  margin-top: 0.5rem;
+}
+html:has(#note[open]) {
+  overflow: hidden;
+}
+#note {
+  width: min(34rem, calc(100% - 2.5rem));
+  max-height: calc(100dvh - 2.5rem);
+  margin: auto;
+  padding: 1.5rem clamp(1.5rem, 6vw, 3rem) 2.75rem;
+  overflow-y: auto;
+  border: 0;
+  background: #f8eeda;
+  color: #12303a;
+  --ink: #12303a;
+  font-size: 1.1875rem;
+  line-height: 1.55;
+}
+#note[open] {
+  animation: note-in 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#note::backdrop {
+  background: rgb(8 20 32 / 0.5);
+}
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #note[open] {
+    animation: none;
+  }
+}
+#note form {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 1.0625rem;
+}
+#note h2 {
+  margin: 0.5rem 0 1.5rem;
+  font-size: clamp(2.25rem, 8vw, 3.25rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+#note p + p {
+  margin-top: 1rem;
+}
+#note .from {
+  margin-top: 1.75rem;
+}
+#note .from span {
+  font-size: 1.75rem;
+  font-weight: 300;
+}
