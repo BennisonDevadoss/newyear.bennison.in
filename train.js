@@ -9,9 +9,13 @@ const sections = [...document.querySelectorAll("#log section")].map((el) => ({
   el,
   from: Number(el.dataset.from),
   to: Number(el.dataset.to),
-  links: [...el.querySelectorAll("a, .open-note")],
+  links: [...el.querySelectorAll("a, button")],
 }));
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/* When the link carries a name (see "Letters" below), a seat on this train is theirs. */
+let guest = null;
+let friendAt = null; // where the one waiting on the platform can be tapped
 
 /* ── The year: always from the visitor's own date. Preview with ?date=YYYY-MM-DD ── */
 function today() {
@@ -619,7 +623,7 @@ function drawTrack(X, L) {
 /* ── Drawing: stations ── */
 const HALL = 330; // half the length of the platform roof, in units
 
-function digits(before, after, k, L) {
+function digits(before, after, k, L, open = 1) {
   // A split-flap board: each digit that changes folds away and the new one opens.
   const a = String(before);
   const b = String(after);
@@ -634,7 +638,7 @@ function digits(before, after, k, L) {
     ctx.fillRect(x - w / 2 + 1, -20, w - 2, 40);
     ctx.save();
     ctx.translate(x, 0);
-    ctx.scale(1, Math.max(0.02, Math.abs(1 - own * 2)));
+    ctx.scale(1, Math.max(0.02, Math.abs(1 - own * 2) * open));
     ctx.fillStyle = css(CREAM);
     ctx.fillText(own < 0.5 ? a[i] : b[i], 0, 2);
     ctx.restore();
@@ -643,8 +647,78 @@ function digits(before, after, k, L) {
   }
 }
 
+/** The same board as one long flap: the guest's name, on its way to the new year. */
+function nameBoard(name, L, open) {
+  const text = ([...name].length > 12 ? name.split(/\s+/)[0] : name).toLocaleUpperCase();
+  ctx.fillStyle = css(shade(hex("#0c222b"), L));
+  ctx.fillRect(-52, -20, 104, 40);
+  ctx.font = "400 30px Jost, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const fit = Math.min(1, 96 / ctx.measureText(text).width);
+  ctx.save();
+  ctx.scale(fit, fit * Math.max(0.02, open));
+  ctx.fillStyle = css(CREAM);
+  ctx.fillText(text, 0, 2);
+  ctx.restore();
+  ctx.fillStyle = css(hex("#07161c"), 0.55);
+  ctx.fillRect(-52, -0.5, 104, 1);
+}
+
+/** Whoever sent the link, waiting on the platform with a lantern. Uncovered when the train leaves. */
+function drawFriend(centre, now, L) {
+  const x = 76;
+  friendAt = t > 0.95 ? { x: centre + x * u, y: rail - 30 * u, r: Math.max(32, 26 * u) } : null;
+  const coat = css(shade(hex("#1d3d49"), L));
+  const swing = Math.sin(now * 1.3) * 0.12;
+  ctx.save();
+  ctx.translate(x, -10);
+  ctx.fillStyle = coat;
+  ctx.fillRect(-4.2, -8, 3.2, 8);
+  ctx.fillRect(1, -8, 3.2, 8);
+  ctx.beginPath(); // coat
+  ctx.moveTo(-4.5, -31);
+  ctx.quadraticCurveTo(0, -34, 4.5, -31);
+  ctx.lineTo(7.2, -6);
+  ctx.lineTo(-7.2, -6);
+  ctx.fill();
+  ctx.fillStyle = css(shade(hex("#c98f67"), L));
+  dot(0, -37, 4.3);
+  ctx.fillStyle = coat; // hat
+  ctx.beginPath();
+  ctx.arc(0, -38.2, 4.7, Math.PI, 0);
+  ctx.fill();
+  ctx.fillRect(-6.2, -39, 12.4, 1.6);
+  ctx.fillStyle = css(shade(hex("#d8553c"), L)); // scarf
+  ctx.beginPath();
+  ctx.roundRect(-4.8, -33.4, 9.6, 3.4, 1.6);
+  ctx.fill();
+  ctx.fillRect(-4.2, -32, 2.8, 9);
+  ctx.strokeStyle = coat; // the raised arm
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(3.6, -28);
+  ctx.lineTo(13, -31);
+  ctx.stroke();
+  ctx.translate(13.5, -31); // lantern
+  ctx.rotate(swing);
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, 4);
+  ctx.stroke();
+  glow(0, 9, 30, hex("#ffb648"), 0.75);
+  ctx.fillStyle = css(hex("#ffe2a3"));
+  ctx.fillRect(-2.6, 5, 5.2, 8);
+  ctx.fillStyle = coat;
+  ctx.fillRect(-3.4, 3.8, 6.8, 1.8);
+  ctx.fillRect(-3.4, 12.6, 6.8, 1.6);
+  ctx.restore();
+}
+
 /** centre: screen x of the station; hours: what its clock says; lamps: 0..1 */
-function drawStation(centre, before, after, flip, hours, L) {
+function drawStation(centre, before, after, flip, hours, now, L) {
   if (Math.abs(centre - W / 2) > W / 2 + (HALL + 60) * u) return;
   const lamps = 1 - L.day;
   const wall = css(shade(hex("#a5634a"), L));
@@ -774,8 +848,18 @@ function drawStation(centre, before, after, flip, hours, L) {
   ctx.beginPath();
   ctx.roundRect(-56, -22, 112, 44, 2.5);
   ctx.fill();
-  digits(before, after, flip, L);
+  const arriving = before !== after;
+  if (guest && arriving) {
+    // Old year, then their name, then the new year
+    const turn = smooth(MIDNIGHT - 0.003, MIDNIGHT + 0.006, t) + smooth(0.891, 0.901, t);
+    const open = Math.abs(Math.cos(turn * Math.PI));
+    if (turn > 0.5 && turn < 1.5) nameBoard(guest, L, open);
+    else digits(turn < 1 ? before : after, turn < 1 ? before : after, 0, L, open);
+  } else {
+    digits(before, after, flip, L);
+  }
   ctx.restore();
+  if (guest && arriving && t > 0.88) drawFriend(centre, now, L);
   ctx.restore();
 }
 
@@ -998,10 +1082,12 @@ function drawTrain(x, turn, speed, now, L) {
 }
 
 /* ── One picture ── */
+let t = 0; // where we are on the journey, 0..1
 let lastRoll = null;
 let speed = 0; // px per second, smoothed: the train really does stop when you do
 
 function draw(t, now, dt) {
+  friendAt = null;
   const L = lightAt(t);
   const X = progress(t) * line;
   const away = clamp((t - LEAVES) / (0.985 - LEAVES)) ** 2.1 * (W + 720 * u);
@@ -1022,11 +1108,11 @@ function draw(t, now, dt) {
   drawHalt(X, L);
 
   const middle = W > H * 0.95 ? W * 0.5 : W * 0.5;
-  drawStation(middle - X, NEW_YEAR - 1, NEW_YEAR - 1, 0, 18 + t * 10, L);
+  drawStation(middle - X, NEW_YEAR - 1, NEW_YEAR - 1, 0, 18 + t * 10, now, L);
   // Its clock reaches twelve at MIDNIGHT, then runs on to morning.
   const hours = t < MIDNIGHT ? 24 - (MIDNIGHT - t) * 2.2 : 24 + smooth(0.89, 1, t) * 6.75;
   const flip = smooth(MIDNIGHT, MIDNIGHT + 0.014, t);
-  drawStation(middle + line - X, NEW_YEAR - 1, NEW_YEAR, flip, hours, L);
+  drawStation(middle + line - X, NEW_YEAR - 1, NEW_YEAR, flip, hours, now, L);
 
   drawTrain(nose + away, roll / u, Math.max(0, speed), now, L);
   drawWeather(t, now, L);
@@ -1036,7 +1122,6 @@ function draw(t, now, dt) {
 /* ── Time ── */
 const NIGHT_INK = "#f7ead2";
 const DAY_INK = "#12303a";
-let t = 0;
 let last = 0;
 let ticking = false;
 
@@ -1269,10 +1354,9 @@ musicButton.addEventListener("click", () => {
   musicButton.textContent = stopMusic ? "Stop the music" : "Play music";
 });
 
-/* ── Letters: a note from Bennison, and "Send this to someone" ── */
-const note = document.getElementById("note");
+/* ── Letters: "Send this to someone", and what the sender left ── */
 const send = document.getElementById("send");
-document.querySelector(".open-note").addEventListener("click", () => note.showModal());
+const gift = document.getElementById("gift");
 for (const button of document.querySelectorAll(".open-send")) {
   button.addEventListener("click", () => {
     setRunning(false);
@@ -1280,7 +1364,7 @@ for (const button of document.querySelectorAll(".open-send")) {
     to.focus();
   });
 }
-for (const letter of [note, send]) {
+for (const letter of [send, gift]) {
   letter.addEventListener("click", (e) => {
     // The padding belongs to the dialog too, so check that the click was really outside it.
     const box = letter.getBoundingClientRect();
@@ -1289,42 +1373,85 @@ for (const letter of [note, send]) {
   });
 }
 
+document.querySelector(".open-gift").addEventListener("click", openGift);
+function openGift() {
+  setRunning(false);
+  if (!gift.open) gift.showModal();
+}
+
+/* The ticket: punch it, and the train leaves. */
+const ticket = document.getElementById("ticket");
+ticket.addEventListener("click", () => {
+  ticket.classList.add("punched");
+  if (calm.matches) document.getElementById("hint").textContent = "Punched. Now scroll slowly.";
+  else setTimeout(() => t < 0.05 && !document.querySelector("dialog[open]") && setRunning(true), 900);
+});
+
 /* The names travel in the link after "#", which browsers never send to the server. */
 const to = document.getElementById("to");
 const from = document.getElementById("from");
+const message = document.getElementById("message");
 const preview = document.getElementById("preview");
 const sendStatus = document.getElementById("sendstatus");
 const shareButton = document.getElementById("share");
 
 /** Names only: letters of any script, spaces and simple punctuation. */
-const cleanName = (s) =>
-  [...(s ?? "").replace(/[^\p{L}\p{M}\u200c\u200d .'’&-]/gu, "")].slice(0, 30).join("").trim();
+const cut = (s, max) => [...s].slice(0, max).join("").trim();
+/** "example.com" becomes "example. com": nothing shown here can pass for a web address. */
+const noAddress = (s) => s.replace(/\b(?:https?:|www\.)\S*/giu, "").replace(/\.(?=[\p{L}\p{N}])/gu, ". ");
+const cleanName = (s) => cut(noAddress((s ?? "").replace(/[^\p{L}\p{M}\u200c\u200d .'’&-]/gu, "")), 30);
+/** A message is plain text on one line, without invisible control characters. */
+const cleanMessage = (s) => cut(noAddress((s ?? "").replace(/(?![\u200c\u200d])\p{C}/gu, " ")), 100);
 const greeting = (a, b) => `For ${a}${b ? `, from ${b}` : ""}`;
 
+/* With names in the link, some lines become about them: see data-sent in index.html. */
+const personal = [...document.querySelectorAll("[data-sent]")].map((el) => ({ el, own: el.innerHTML }));
+/** Writes a line with the names in it; the guest's own name is underlined. Text only, never HTML. */
+function fill(el, line, a, b) {
+  el.replaceChildren(
+    ...line.split(/(\{to\}|\{from\})/).map((part) => {
+      if (part !== "{to}") return part === "{from}" ? b : part;
+      const name = document.createElement("span");
+      name.className = "guest-name";
+      name.textContent = a;
+      return name;
+    }),
+  );
+}
 function greet() {
-  const names = new URLSearchParams(window.location.hash.slice(1));
-  const a = cleanName(names.get("to"));
-  const b = cleanName(names.get("from"));
-  const first = document.querySelector(".for");
-  const end = document.querySelector(".sent");
-  first.hidden = end.hidden = !a;
-  if (!a) return;
-  first.textContent = greeting(a, b);
-  end.textContent = b ? `${a}, with warm wishes from ${b}.` : `${a}, someone was thinking of you.`;
+  const link = new URLSearchParams(window.location.hash.slice(1));
+  const a = cleanName(link.get("to"));
+  const b = cleanName(link.get("from"));
+  guest = a || null;
+  document.documentElement.classList.toggle("guest", !!guest);
+  for (const el of document.querySelectorAll(".sent")) el.hidden = !guest;
+  for (const { el, own } of personal) {
+    if (guest) {
+      fill(el, el.dataset.sent, a, b || "Someone");
+    } else {
+      el.innerHTML = own;
+    }
+  }
+  document.getElementById("gift-message").textContent = cleanMessage(link.get("note")) || "No words, only a lantern to see you in. Welcome to the new year.";
+  ticket.classList.remove("punched");
+  if (calm.matches) wake();
 }
 function linkFor() {
   const names = new URLSearchParams({ to: cleanName(to.value) });
   if (cleanName(from.value)) names.set("from", cleanName(from.value));
+  if (cleanMessage(message.value)) names.set("note", cleanMessage(message.value));
   return `${window.location.origin}${window.location.pathname}#${names}`;
 }
 function updatePreview() {
   const a = cleanName(to.value);
   to.setCustomValidity(to.value && !a ? "Please use letters for the name." : "");
-  preview.textContent = a ? `It will say: “${greeting(a, cleanName(from.value))}”` : "";
+  const words = cleanMessage(message.value);
+  preview.textContent = a ? `It will say: “${greeting(a, cleanName(from.value))}”${words ? ` and “${words}”` : ""}` : "";
   sendStatus.textContent = "";
 }
 to.addEventListener("input", updatePreview);
 from.addEventListener("input", updatePreview);
+message.addEventListener("input", updatePreview);
 document.getElementById("names").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!cleanName(to.value)) return;
@@ -1349,6 +1476,11 @@ window.addEventListener("hashchange", greet);
 greet();
 
 /* ── Start ── */
+const onFriend = (e) => friendAt && Math.hypot(e.clientX - friendAt.x, e.clientY - friendAt.y) < friendAt.r;
+canvas.addEventListener("pointermove", (e) => {
+  canvas.style.cursor = onFriend(e) ? "pointer" : "";
+});
+canvas.addEventListener("click", (e) => onFriend(e) && openGift());
 let builtW = 0;
 function start() {
   build();

@@ -25,9 +25,13 @@
 <main id="log">
   <!-- data-from / data-to: when each entry is on screen; 0 = departure, 1 = the first morning -->
   <section data-from="-1" data-to="0.05">
-    <p class="for" hidden></p>
     <h1>The last train of the year</h1>
-    <p class="small">This train calls at every month.<br>Scroll slowly.</p>
+    <button id="ticket" class="sent" type="button" hidden>
+      <span class="stub">Passenger</span> <span data-sent="{to}"></span>
+      <span class="stub">Booked by</span> <span data-sent="{from}"></span>
+      <span class="stub">Seat</span> <span>By the window</span>
+    </button>
+    <p class="small" id="hint" data-sent="Tap your ticket to board, or scroll slowly.">This train calls at every month.<br>Scroll slowly.</p>
   </section>
   <section data-from="0.0700" data-to="0.1165">
     <p class="month">January</p>
@@ -47,7 +51,7 @@
   </section>
   <section data-from="0.3120" data-to="0.3585">
     <p class="month">May</p>
-    <p>Someone brought mangoes. Everyone has moved to carriage two.</p>
+    <p data-sent="{to} brought mangoes. Everyone has moved to carriage two.">Someone brought mangoes. Everyone has moved to carriage two.</p>
   </section>
   <section data-from="0.3725" data-to="0.4190">
     <p class="month">June</p>
@@ -95,29 +99,28 @@
   </section>
   <section data-from="0.955" data-to="2">
     <p class="title">Happy New Year</p>
-    <p class="small sent" hidden></p>
-    <p class="small">No rush. The next train is a whole year long.</p>
-    <p class="credit"><button class="open-note" type="button" aria-haspopup="dialog">Read a note from Bennison</button></p>
+    <p class="small sent" hidden><button class="open-gift" type="button" aria-haspopup="dialog" data-sent="{from} came to meet your train. Say hello."></button></p>
+    <p class="small farewell">No rush. The next train is a whole year long.</p>
+    <p class="credit"><button class="open-send" type="button" aria-haspopup="dialog">There is an empty seat on the next train. Who is it for?</button></p>
     <p class="credit">Made by <a href="https://www.bennison.in">Bennison Devadoss</a></p>
   </section>
 </main>
 
-<dialog id="note" class="letter" aria-labelledby="note-title">
-  <form method="dialog"><button class="close" aria-label="Close the note">Close</button></form>
-  <h2 id="note-title">Happy New Year</h2>
-  <p>Thank you for riding all the way to the last stop.</p>
-  <p>If this year was good to you, I hope the next one carries it on. If it was a hard one, I’m glad you made it to this platform.</p>
-  <p>You don’t need a big plan to begin. One small thing you care about is enough. I wish you good health, good people, and a little quiet along the way.</p>
-  <p class="from">Warm wishes,<br><span>Bennison</span></p>
+<dialog id="gift" class="letter" aria-labelledby="gift-title">
+  <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
+  <h2 id="gift-title" data-sent="For {to}"></h2>
+  <p id="gift-message"></p>
+  <p class="from">With warm wishes,<br><span data-sent="{from}"></span></p>
 </dialog>
 
 <dialog id="send" class="letter" aria-labelledby="send-title">
   <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
   <h2 id="send-title">Send this to someone</h2>
-  <p>They will be greeted by name when they open your link.</p>
+  <p>They get a ticket in their name, and you meet them at the last stop.</p>
   <form id="names" class="names">
     <label>To <input id="to" maxlength="30" autocomplete="off" required placeholder="Their name"></label>
     <label>From <input id="from" maxlength="30" autocomplete="off" placeholder="Your name"></label>
+    <label class="full">A short message, if you like <input id="message" maxlength="100" autocomplete="off" placeholder="See you soon, I hope."></label>
     <p id="preview" class="preview"></p>
     <button type="submit" class="fill">Copy the link</button>
     <button type="button" class="fill" id="share" hidden>Share</button>
