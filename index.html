@@ -25,6 +25,7 @@
 <main id="log">
   <!-- data-from / data-to: when each entry is on screen; 0 = departure, 1 = the first morning -->
   <section data-from="-1" data-to="0.05">
+    <p class="for" hidden></p>
     <h1>The last train of the year</h1>
     <p class="small">This train calls at every month.<br>Scroll slowly.</p>
   </section>
@@ -94,13 +95,14 @@
   </section>
   <section data-from="0.955" data-to="2">
     <p class="title">Happy New Year</p>
+    <p class="small sent" hidden></p>
     <p class="small">No rush. The next train is a whole year long.</p>
     <p class="credit"><button class="open-note" type="button" aria-haspopup="dialog">Read a note from Bennison</button></p>
     <p class="credit">Made by <a href="https://www.bennison.in">Bennison Devadoss</a></p>
   </section>
 </main>
 
-<dialog id="note" aria-labelledby="note-title">
+<dialog id="note" class="letter" aria-labelledby="note-title">
   <form method="dialog"><button class="close" aria-label="Close the note">Close</button></form>
   <h2 id="note-title">Happy New Year</h2>
   <p>Thank you for riding all the way to the last stop.</p>
@@ -109,9 +111,24 @@
   <p class="from">Warm wishes,<br><span>Bennison</span></p>
 </dialog>
 
+<dialog id="send" class="letter" aria-labelledby="send-title">
+  <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
+  <h2 id="send-title">Send this to someone</h2>
+  <p>They will be greeted by name when they open your link.</p>
+  <form id="names" class="names">
+    <label>To <input id="to" maxlength="30" autocomplete="off" required placeholder="Their name"></label>
+    <label>From <input id="from" maxlength="30" autocomplete="off" placeholder="Your name"></label>
+    <p id="preview" class="preview"></p>
+    <button type="submit" class="fill">Copy the link</button>
+    <button type="button" class="fill" id="share" hidden>Share</button>
+  </form>
+  <p id="sendstatus" role="status"></p>
+</dialog>
+
 <div id="controls">
   <button id="run" type="button">Let the train run</button>
   <button id="music" type="button">Play music</button>
+  <button class="open-send" type="button" aria-haspopup="dialog" aria-label="Send this to someone">Send</button>
 </div>
 
 <div id="track" aria-hidden="true"></div>
